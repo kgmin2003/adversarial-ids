@@ -112,9 +112,10 @@ Binary detection (benign vs. attack) on a random 20% sample of CIC-IDS2017
 ### 2. Detection rate under evasion attacks
 
 Share of real attack flows still flagged as malicious after the attacker
-perturbs them (higher is better). 5,000 attack flows for the MLP attacks;
-the attacker may change every feature except `destination_port`, within an
-L∞ budget ε on [0, 1]-scaled features.
+perturbs them (higher is better). 5,000 attack flows for the MLP attacks and
+200 for HopSkipJump, which only sees XGBoost's predicted labels. The attacker
+may change every feature except `destination_port`, within an L∞ budget ε on
+[0, 1]-scaled features.
 
 | Model | Attack | No attack | ε = 0.01 | ε = 0.05 | ε = 0.1 |
 |-------|--------|----------:|---------:|---------:|--------:|
@@ -122,7 +123,7 @@ L∞ budget ε on [0, 1]-scaled features.
 | MLP | PGD-40 (white-box) | 99.3% | 49.2% | 3.6% | **0.0%** |
 | MLP + adversarial training | FGSM (white-box) | 98.1% | 98.1% | 97.7% | 97.6% |
 | MLP + adversarial training | PGD-40 (white-box) | 98.1% | 98.1% | 97.7% | **97.4%** |
-| XGBoost | HopSkipJump (black-box) | _pending_ | _pending_ | _pending_ | _pending_ |
+| XGBoost | HopSkipJump (black-box) | 100% | **0.0%** | 0.0% | 0.0% |
 
 ### Takeaways
 
@@ -135,6 +136,10 @@ L∞ budget ε on [0, 1]-scaled features.
   43% of alerts would be benign traffic. Next experiments: train at smaller ε,
   perturb only attack rows, and keep `destination_port` fixed during training,
   matching the threat model.
+- **Near-perfect clean accuracy does not mean robust.** XGBoost (F1 0.998) is
+  evaded on all 200 attack flows by a black-box attacker that only sees
+  predicted labels. The median perturbation is 0.00002 in scaled units, far
+  below the smallest budget, because tree splits sit at tiny scaled values.
 
 ### Caveat: ε is measured in scaled units, not real traffic units
 
@@ -142,6 +147,9 @@ Features are min–max scaled, and most are heavy-tailed, so most values sit
 near 0 and a small ε can mean a large change in real units. For example,
 0.0001 in scaled `flow_duration` is 12,000 µs. Perturbations are also not
 constrained to be realizable: packet counts can become non-integers, and
-derived features like `flow_bytess` are not recomputed. These numbers measure
-robustness under this lab threat model, not against realistic traffic
-manipulation. Adding feature-consistency constraints is on the roadmap.
+derived features like `flow_bytess` are not recomputed. The XGBoost evasions
+show this most clearly. Across the 200 adversarial flows, the median change is
+1.8 forward packets (31%), 142 bytes of forward payload (64%) and 3,600% in
+`flow_bytess`, and 175 of the 200 end up with a non-integer packet count.
+These numbers measure robustness under this lab threat model, not against
+realistic traffic manipulation. Adding feature-consistency constraints is on the roadmap.
