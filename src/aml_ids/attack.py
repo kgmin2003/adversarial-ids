@@ -15,12 +15,14 @@ from __future__ import annotations
 
 import numpy as np
 
-from aml_ids.config import EPSILONS, RANDOM_STATE
+from aml_ids.config import EPSILONS, RANDOM_STATE, SMOKE
 from aml_ids.evaluate import detection_rate_on_attacks, record
 from aml_ids.train import load_data, load_mlp, load_xgb
 
-N_WHITEBOX = 5000   # attack samples for FGSM / PGD
-N_BLACKBOX = 200    # HopSkipJump is query-heavy; keep this small on a laptop
+N_WHITEBOX = 200 if SMOKE else 5000   # attack samples for FGSM / PGD
+N_BLACKBOX = 10 if SMOKE else 200      # HopSkipJump is query-heavy; keep this small on a laptop
+HSJ_ITER, HSJ_EVAL, HSJ_INIT = (2, 100, 10) if SMOKE else (20, 1000, 100)
+PGD_ITER = 5 if SMOKE else 40
 
 
 def attack_rows(ds, n: int) -> tuple[np.ndarray, np.ndarray]:
@@ -28,6 +30,11 @@ def attack_rows(ds, n: int) -> tuple[np.ndarray, np.ndarray]:
     idx = np.flatnonzero(ds.y_test == 1)
     idx = rng.choice(idx, size=min(n, len(idx)), replace=False)
     return ds.X_test[idx], ds.y_test[idx]
+
+
+def full_mask(ds, X: np.ndarray) -> np.ndarray:
+    """Per-row copy of the mutable-feature mask (ART wants a writable float array)."""
+    return np.tile(ds.mutable_mask.astype(np.float32), (len(X), 1))
 
 
 def benign_target(n: int) -> np.ndarray:
@@ -40,7 +47,7 @@ def whitebox_attacks(clf, ds, model_name: str = "mlp") -> None:
     from art.attacks.evasion import FastGradientMethod, ProjectedGradientDescent
 
     X, y = attack_rows(ds, N_WHITEBOX)
-    mask = np.broadcast_to(ds.mutable_mask, X.shape)
+    mask = full_mask(ds, X)
     clean_pred = np.argmax(clf.predict(X), axis=1)
     record(model_name, "attack_rows_clean", {"detection_rate": detection_rate_on_attacks(y, clean_pred)})
 
@@ -48,7 +55,7 @@ def whitebox_attacks(clf, ds, model_name: str = "mlp") -> None:
         attacks = {
             "fgsm": FastGradientMethod(clf, eps=eps, targeted=True),
             "pgd": ProjectedGradientDescent(
-                clf, eps=eps, eps_step=eps / 10, max_iter=40, targeted=True, verbose=False
+                clf, eps=eps, eps_step=eps / 10, max_iter=PGD_ITER, targeted=True, verbose=False
             ),
         }
         for name, atk in attacks.items():
@@ -66,10 +73,10 @@ def blackbox_attack(xgb, ds) -> None:
 
     clf = XGBoostClassifier(model=xgb, nb_features=ds.X_train.shape[1], nb_classes=2, clip_values=(0.0, 1.0))
     X, y = attack_rows(ds, N_BLACKBOX)
-    mask = np.broadcast_to(ds.mutable_mask, X.shape)
+    mask = full_mask(ds, X)
     record("xgboost", "attack_rows_clean", {"detection_rate": detection_rate_on_attacks(y, xgb.predict(X))})
 
-    hsj = HopSkipJump(clf, targeted=False, norm=np.inf, max_iter=20, max_eval=1000, init_eval=100, verbose=False)
+    hsj = HopSkipJump(clf, targeted=False, norm=np.inf, max_iter=HSJ_ITER, max_eval=HSJ_EVAL, init_eval=HSJ_INIT, verbose=False)
     X_adv = hsj.generate(X, mask=mask)
     linf = np.abs(X_adv - X).max(axis=1)
 

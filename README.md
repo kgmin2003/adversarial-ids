@@ -56,7 +56,13 @@ make defend      # adversarial training + re-evaluation
 make dashboard   # open the Streamlit app
 ```
 
-Develop on a sample first: set `SAMPLE_FRAC=0.05` in your environment.
+**Before any long run, run `make check`.** It runs every step (tests, SQL
+profile, train, attack, defend) on 1% of the data with tiny settings in a few
+minutes, and stops at the first error.
+
+Modeling uses a 20% random sample by default (`SAMPLE_FRAC=0.2`, about 560k
+flows), which fits in laptop memory. SQL profiling always uses all rows.
+For a full run: `SAMPLE_FRAC=1.0 make train`.
 
 ## Project layout
 

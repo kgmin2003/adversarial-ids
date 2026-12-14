@@ -15,8 +15,13 @@ SQL_DIR = ROOT / "sql"
 DB_PATH = Path(os.getenv("DB_PATH", ROOT / "ids.duckdb"))
 RESULTS_PATH = REPORTS_DIR / "results.json"
 
-# Fraction of rows to use while developing (1.0 = full dataset).
-SAMPLE_FRAC = float(os.getenv("SAMPLE_FRAC", "1.0"))
+# Fraction of rows loaded for modeling. SQL profiling always uses every row.
+# 0.2 (~560k flows) fits comfortably in laptop memory; set SAMPLE_FRAC=1.0 for a full run.
+SAMPLE_FRAC = float(os.getenv("SAMPLE_FRAC", "0.2"))
+
+# SMOKE=1 shrinks epochs, trees and attack sizes so the whole pipeline runs in
+# a couple of minutes. Used by `make check` to catch errors before a real run.
+SMOKE = os.getenv("SMOKE", "0") == "1"
 RANDOM_STATE = int(os.getenv("RANDOM_STATE", "42"))
 TEST_SIZE = 0.2
 

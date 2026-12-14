@@ -25,6 +25,6 @@ FROM flows;
 SELECT attack_type, destination_port, count(*) AS n
 FROM flows
 WHERE is_attack = 1
-GROUP BY ALL
+GROUP BY attack_type, destination_port
 QUALIFY row_number() OVER (PARTITION BY attack_type ORDER BY n DESC) <= 3
 ORDER BY attack_type, n DESC;

@@ -8,6 +8,6 @@ SELECT * FROM read_parquet('{processed_dir}/*.parquet', union_by_name = true);
 CREATE OR REPLACE VIEW flows AS
 SELECT
     * EXCLUDE (_label),
-    trim(_label)                                  AS attack_type,
+    replace(trim(_label), chr(65533), '-')        AS attack_type,  -- CSV stores U+FFFD in 'Web Attack - XSS' etc.
     CASE WHEN trim(_label) = 'BENIGN' THEN 0 ELSE 1 END AS is_attack
 FROM flows_raw;

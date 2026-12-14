@@ -37,7 +37,10 @@ def load_frame(con, sample_frac: float = SAMPLE_FRAC) -> pd.DataFrame:
     q = "SELECT * FROM flows"
     if sample_frac < 1.0:
         q += f" USING SAMPLE {sample_frac * 100:.4f} PERCENT (bernoulli, {RANDOM_STATE})"
-    return con.execute(q).df()
+    df = con.execute(q).df()
+    num = df.columns.difference(LABEL_COLS)
+    df[num] = df[num].astype(np.float32)  # halves memory vs float64
+    return df
 
 
 def clean(df: pd.DataFrame) -> pd.DataFrame:

@@ -9,7 +9,7 @@ import joblib
 import numpy as np
 import torch
 
-from aml_ids.config import MODELS_DIR
+from aml_ids.config import MODELS_DIR, SMOKE
 from aml_ids.db import connect
 from aml_ids.evaluate import metrics, record
 from aml_ids.features import Dataset, build_dataset, load_frame
@@ -19,7 +19,7 @@ DATA_PATH = MODELS_DIR / "dataset.joblib"
 MLP_PATH = MODELS_DIR / "mlp.pt"
 XGB_PATH = MODELS_DIR / "xgb.json"
 
-EPOCHS, BATCH = 10, 1024
+EPOCHS, BATCH = (1, 1024) if SMOKE else (10, 1024)
 
 
 def prepare_data() -> Dataset:
@@ -58,6 +58,8 @@ def train_mlp(ds: Dataset):
 
 def train_xgb(ds: Dataset):
     xgb = make_xgb(ds.y_train)
+    if SMOKE:
+        xgb.set_params(n_estimators=20)
     xgb.fit(ds.X_train, ds.y_train)
     xgb.save_model(XGB_PATH)
     record("xgboost", "clean", metrics(ds.y_test, xgb.predict(ds.X_test)))
