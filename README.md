@@ -97,9 +97,51 @@ are mapped to the NIST AI 100-2 E2025 taxonomy of adversarial machine learning.
 
 ## Results
 
-_To be filled in: clean accuracy, accuracy under attack, accuracy after defense._
+Binary detection (benign vs. attack) on a random 20% sample of CIC-IDS2017
+(422,489 train / 105,623 test flows after a stratified 80/20 split, 70 features). Full numbers are in
+`reports/results.json` and the dashboard (`make dashboard`).
 
-| Model | Clean F1 | F1 under PGD | F1 after adv. training |
-|-------|---------:|-------------:|-----------------------:|
-| MLP   |          |              |                        |
-| XGBoost |        |              |                        |
+### 1. Clean test set (no attacker)
+
+| Model | Accuracy | Precision | Recall | F1 |
+|-------|---------:|----------:|-------:|---:|
+| XGBoost | 0.999 | 0.996 | 0.999 | **0.998** |
+| MLP | 0.974 | 0.877 | 0.992 | **0.931** |
+| MLP + adversarial training | 0.862 | 0.567 | 0.980 | **0.719** |
+
+### 2. Detection rate under evasion attacks
+
+Share of real attack flows still flagged as malicious after the attacker
+perturbs them (higher is better). 5,000 attack flows for the MLP attacks;
+the attacker may change every feature except `destination_port`, within an
+L∞ budget ε on [0, 1]-scaled features.
+
+| Model | Attack | No attack | ε = 0.01 | ε = 0.05 | ε = 0.1 |
+|-------|--------|----------:|---------:|---------:|--------:|
+| MLP | FGSM (white-box) | 99.3% | 49.7% | 4.5% | 0.1% |
+| MLP | PGD-40 (white-box) | 99.3% | 49.2% | 3.6% | **0.0%** |
+| MLP + adversarial training | FGSM (white-box) | 98.1% | 98.1% | 97.7% | 97.6% |
+| MLP + adversarial training | PGD-40 (white-box) | 98.1% | 98.1% | 97.7% | **97.4%** |
+| XGBoost | HopSkipJump (black-box) | _pending_ | _pending_ | _pending_ | _pending_ |
+
+### Takeaways
+
+- **Undefended, the neural detector breaks easily.** A white-box PGD attacker
+  evades the MLP on half of all attack flows at ε = 0.01 and on every one at
+  ε = 0.1.
+- **PGD adversarial training (ε = 0.1) restores detection to ~97%** at every
+  budget tested.
+- **The cost is false alarms.** Clean precision drops from 0.88 to 0.57, so
+  43% of alerts would be benign traffic. Next experiments: train at smaller ε,
+  perturb only attack rows, and keep `destination_port` fixed during training,
+  matching the threat model.
+
+### Caveat: ε is measured in scaled units, not real traffic units
+
+Features are min–max scaled, and most are heavy-tailed, so most values sit
+near 0 and a small ε can mean a large change in real units. For example,
+0.0001 in scaled `flow_duration` is 12,000 µs. Perturbations are also not
+constrained to be realizable: packet counts can become non-integers, and
+derived features like `flow_bytess` are not recomputed. These numbers measure
+robustness under this lab threat model, not against realistic traffic
+manipulation. Adding feature-consistency constraints is on the roadmap.
