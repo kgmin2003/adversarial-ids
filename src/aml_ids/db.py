@@ -29,6 +29,14 @@ def named_queries(sql_text: str) -> dict[str, str]:
     return {parts[i]: parts[i + 1].strip() for i in range(1, len(parts), 2)}
 
 
+def to_table(df: pd.DataFrame) -> str:
+    """Markdown table if `tabulate` is installed, otherwise a plain-text block."""
+    try:
+        return df.to_markdown(index=False)
+    except ImportError:
+        return "```\n" + df.to_string(index=False) + "\n```"
+
+
 def run_profile() -> str:
     con = connect()
     queries = named_queries((SQL_DIR / "02_profile.sql").read_text())
@@ -36,7 +44,7 @@ def run_profile() -> str:
     for name, q in queries.items():
         df: pd.DataFrame = con.execute(q).df()
         print(f"\n== {name} ==\n{df.to_string(index=False)}")
-        sections.append(f"## {name}\n\n{df.to_markdown(index=False) if hasattr(df, 'to_markdown') else df.to_string(index=False)}\n")
+        sections.append(f"## {name}\n\n{to_table(df)}\n")
     report = "\n".join(sections)
     (REPORTS_DIR / "profile.md").write_text(report)
     return report
