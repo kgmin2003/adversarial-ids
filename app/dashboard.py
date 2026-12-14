@@ -21,7 +21,7 @@ df = pd.DataFrame(json.loads(RESULTS.read_text()))
 
 st.header("1 · Clean performance")
 clean = df[df.scenario == "clean"].set_index("model")[["accuracy", "precision", "recall", "f1"]]
-st.dataframe(clean, use_container_width=True)
+st.dataframe(clean, width="stretch")
 
 st.header("2 · Detection rate under attack")
 st.caption("Share of real attacks still detected after the attacker perturbs them. Higher is better.")
@@ -39,7 +39,7 @@ else:
     summary = pd.DataFrame({"no attack": base, "worst case": worst}).dropna()
     summary["drop"] = summary["no attack"] - summary["worst case"]
     st.subheader("Worst-case drop")
-    st.dataframe(summary.style.format("{:.1%}"), use_container_width=True)
+    st.dataframe(summary.style.format("{:.1%}"), width="stretch")
 
 st.header("3 · Raw results")
-st.dataframe(df, use_container_width=True)
+st.dataframe(df, width="stretch")

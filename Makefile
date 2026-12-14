@@ -2,7 +2,7 @@
 # without activating it first; otherwise fall back to python3.
 PYTHON ?= $(shell [ -x .venv/bin/python ] && echo .venv/bin/python || echo python3)
 
-.PHONY: ingest profile train attack defend dashboard test check
+.PHONY: ingest profile train attack defend dashboard test check fix-xgboost-omp
 
 ingest:
 	$(PYTHON) -m aml_ids.ingest
@@ -24,6 +24,15 @@ dashboard:
 
 test:
 	$(PYTHON) -m pytest -q
+
+# macOS without Homebrew: xgboost needs libomp.dylib. Reuse the copy bundled
+# with PyTorch (one OpenMP runtime per process) and re-sign the patched dylib.
+# Re-run after reinstalling xgboost. Alternative: `brew install libomp`.
+fix-xgboost-omp:
+	@L=$$($(PYTHON) -c "import importlib.util,os;print(os.path.join(os.path.dirname(importlib.util.find_spec('xgboost').origin),'lib','libxgboost.dylib'))"); \
+	otool -l "$$L" | grep -q '../../torch/lib' || install_name_tool -add_rpath @loader_path/../../torch/lib "$$L"; \
+	codesign --force -s - "$$L"; \
+	$(PYTHON) -c "import xgboost; print('xgboost', xgboost.__version__, 'loads OK')"
 
 # Quick end-to-end run on 1% of the data with tiny settings (a few minutes).
 # Stops at the first failing step. Run this before any long real run.
