@@ -1,0 +1,19 @@
+# data and outputs (too large for git)
+data/raw/*
+data/processed/*
+models/*
+reports/*
+!**/.gitkeep
+*.duckdb
+*.duckdb.wal
+
+# python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+.pytest_cache/
+.ipynb_checkpoints/
+
+# secrets
+.env
