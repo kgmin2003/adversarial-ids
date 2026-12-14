@@ -1,22 +1,26 @@
+# Use the project's virtual environment if it exists, so `make` works
+# without activating it first; otherwise fall back to python3.
+PYTHON ?= $(shell [ -x .venv/bin/python ] && echo .venv/bin/python || echo python3)
+
 .PHONY: ingest profile train attack defend dashboard test
 
 ingest:
-	python -m aml_ids.ingest
+	$(PYTHON) -m aml_ids.ingest
 
 profile:
-	python -m aml_ids.db --profile
+	$(PYTHON) -m aml_ids.db --profile
 
 train:
-	python -m aml_ids.train
+	$(PYTHON) -m aml_ids.train
 
 attack:
-	python -m aml_ids.attack
+	$(PYTHON) -m aml_ids.attack
 
 defend:
-	python -m aml_ids.defend
+	$(PYTHON) -m aml_ids.defend
 
 dashboard:
-	streamlit run app/dashboard.py
+	$(PYTHON) -m streamlit run app/dashboard.py
 
 test:
-	pytest -q
+	$(PYTHON) -m pytest -q
