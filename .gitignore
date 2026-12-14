@@ -17,3 +17,6 @@ __pycache__/
 
 # secrets
 .env
+
+# local Claude Code handoff notes (personal, keep out of the public repo)
+CLAUDE.md
