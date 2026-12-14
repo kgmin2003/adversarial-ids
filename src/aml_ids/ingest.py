@@ -22,7 +22,7 @@ def csv_to_parquet(csv_path: Path, out_dir: Path, con: duckdb.DuckDBPyConnection
     out_path = out_dir / (csv_path.stem.replace(" ", "_") + ".parquet")
     src = str(csv_path).replace("'", "''")
     dst = str(out_path).replace("'", "''")
-    # normalize_names: ' Flow Bytes/s' -> 'flow_bytes_s', ' Label' -> 'label'
+    # normalize_names: ' Flow Bytes/s' -> 'flow_bytess', ' Label' -> '_label'
     con.execute(
         f"""
         COPY (

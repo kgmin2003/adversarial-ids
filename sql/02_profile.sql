@@ -15,9 +15,10 @@ SELECT is_attack, count(*) AS n FROM flows GROUP BY is_attack ORDER BY is_attack
 
 -- name: bad_values
 -- CIC-IDS2017 is known to contain Infinity / NaN in rate features.
+-- normalize_names drops '/', so 'Flow Bytes/s' -> flow_bytess.
 SELECT
-    count(*) FILTER (WHERE isinf(flow_bytes_s) OR isnan(flow_bytes_s) OR flow_bytes_s IS NULL)       AS bad_flow_bytes_s,
-    count(*) FILTER (WHERE isinf(flow_packets_s) OR isnan(flow_packets_s) OR flow_packets_s IS NULL) AS bad_flow_packets_s
+    count(*) FILTER (WHERE isinf(flow_bytess) OR isnan(flow_bytess) OR flow_bytess IS NULL)          AS bad_flow_bytess,
+    count(*) FILTER (WHERE isinf(flow_packetss) OR isnan(flow_packetss) OR flow_packetss IS NULL)    AS bad_flow_packetss
 FROM flows;
 
 -- name: top_ports_by_attack

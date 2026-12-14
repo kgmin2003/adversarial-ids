@@ -11,13 +11,13 @@ def synthetic_flows(n: int = 400) -> pd.DataFrame:
     df = pd.DataFrame({
         "destination_port": rng.choice([22, 80, 443], n),
         "flow_duration": rng.exponential(1000, n) + is_attack * 500,
-        "flow_bytes_s": rng.exponential(50, n),
+        "flow_bytess": rng.exponential(50, n),
         "constant_col": 1.0,
         "attack_type": np.where(is_attack == 1, "DDoS", "BENIGN"),
         "is_attack": is_attack,
     })
-    df.loc[0, "flow_bytes_s"] = np.inf
-    df.loc[1, "flow_bytes_s"] = np.nan
+    df.loc[0, "flow_bytess"] = np.inf
+    df.loc[1, "flow_bytess"] = np.nan
     return df
 
 
@@ -52,4 +52,4 @@ def test_ingest_roundtrip(tmp_path):
     written = ingest(raw, out, delete_csv=True)
     assert len(written) == 1 and not list(raw.glob("*.csv"))
     cols = [c[0] for c in duckdb.sql(f"SELECT * FROM read_parquet('{written[0]}')").description]
-    assert cols == ["destination_port", "flow_bytes_s", "label"]
+    assert cols == ["destination_port", "flow_bytess", "_label"]
